@@ -14,6 +14,8 @@ use InvalidArgumentException;
  */
 final class Preview_Image {
 	public const MAX_BYTES = 2 * MB_IN_BYTES;
+	/** Marks attachments the plugin downloaded, so cleanup never touches media an editor chose. */
+	public const META_MARKER = '_jot_preview_image';
 	private const MIME_TYPES = array(
 		'jpg|jpeg|jpe' => 'image/jpeg',
 		'png' => 'image/png',
@@ -81,7 +83,11 @@ final class Preview_Image {
 		require_once ABSPATH . 'wp-admin/includes/image.php';
 
 		$temporary = wp_tempnam('jot-preview');
-		if (! is_string($temporary) || '' === $temporary || false === file_put_contents($temporary, $body)) {
+		if (! is_string($temporary) || '' === $temporary) {
+			return false;
+		}
+		if (false === file_put_contents($temporary, $body)) {
+			wp_delete_file($temporary);
 			return false;
 		}
 
@@ -105,6 +111,51 @@ final class Preview_Image {
 		}
 		// Decorative next to the linked title, so the alternative text stays empty.
 		update_post_meta((int) $attachment_id, '_wp_attachment_image_alt', '');
+		update_post_meta((int) $attachment_id, self::META_MARKER, '1');
 		return (bool) set_post_thumbnail($post_id, (int) $attachment_id);
+	}
+
+	/** Delete the preview images the plugin downloaded for an entry that is being permanently deleted. */
+	public static function delete_for_entry(int $post_id): void {
+		if (Post_Type::TYPE !== get_post_type($post_id)) {
+			return;
+		}
+		foreach (self::downloaded_ids($post_id) as $attachment_id) {
+			wp_delete_attachment($attachment_id, true);
+		}
+	}
+
+	/**
+	 * Attachment IDs the plugin downloaded, optionally limited to one entry.
+	 *
+	 * @return list<int>
+	 */
+	public static function downloaded_ids(int $parent = 0): array {
+		$args = array(
+			'post_type' => 'attachment',
+			'post_status' => 'inherit',
+			'posts_per_page' => -1,
+			'fields' => 'ids',
+			'no_found_rows' => true,
+			'meta_key' => self::META_MARKER,
+			'meta_value' => '1',
+		);
+		if ($parent > 0) {
+			$args['post_parent'] = $parent;
+		}
+		return array_map('intval', get_posts($args));
+	}
+
+	/** Let editors see the Featured image panel even when a classic theme limits thumbnail support. */
+	public static function ensure_theme_support(): void {
+		$support = get_theme_support('post-thumbnails');
+		if (true === $support) {
+			return;
+		}
+		$types = is_array($support) && isset($support[0]) && is_array($support[0]) ? $support[0] : array();
+		if (! in_array(Post_Type::TYPE, $types, true)) {
+			// Core merges this list with the post types the theme already declared.
+			add_theme_support('post-thumbnails', array(Post_Type::TYPE));
+		}
 	}
 }

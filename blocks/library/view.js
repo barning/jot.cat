@@ -91,7 +91,10 @@
 		link.textContent = link.dataset.jotLoading || label;
 
 		try {
-			const response = await fetch(link.href, { credentials: "same-origin" });
+			const request = new URL(link.href);
+			request.hash = "";
+			request.searchParams.set("jot_partial", "1");
+			const response = await fetch(request, { credentials: "same-origin" });
 			if (!response.ok) {
 				throw new Error("Request failed");
 			}
@@ -103,7 +106,10 @@
 				throw new Error("Library not found");
 			}
 
-			const added = Array.from(nextList.children).slice(list.children.length);
+			// The response holds only the new batch; skip anything already on the page.
+			const added = Array.from(nextList.children).filter(function (item) {
+				return !item.id || !document.getElementById(item.id);
+			});
 			added.forEach(function (item) {
 				list.appendChild(document.adoptNode(item));
 			});
@@ -151,6 +157,7 @@
 				entries.forEach(function (entry) {
 					if (entry.isIntersecting) {
 						observer.unobserve(entry.target);
+						autoLoads += 1;
 						loadMore(entry.target, true);
 					}
 				});
@@ -159,8 +166,12 @@
 		)
 		: null;
 
+	// After a few automatic batches, wait for a click so the footer stays reachable.
+	const MAX_AUTO_LOADS = 3;
+	let autoLoads = 0;
+
 	function observe(link) {
-		if (observer && link) {
+		if (observer && link && autoLoads < MAX_AUTO_LOADS) {
 			observer.observe(link);
 		}
 	}

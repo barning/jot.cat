@@ -28,11 +28,14 @@ final class Library_Block {
 		// reloaded or shared and still lands on the same place without JavaScript.
 		$page = isset($_GET['jot_page']) ? max(1, absint($_GET['jot_page'])) : 1;
 		$page = min($page, max(1, intdiv(self::MAX_LOADED, $page_size)));
+		// Lazy loading asks for just the newest batch, so each request stays the same size.
+		$partial = ! empty($_GET['jot_partial']) && $page > 1;
+		$offset = $partial ? $page_size * ($page - 1) : 0;
 		$args = array(
 			'post_type' => Post_Type::TYPE,
 			'post_status' => 'publish',
-			'posts_per_page' => $page_size * $page,
-			'paged' => 1,
+			'posts_per_page' => $partial ? $page_size : $page_size * $page,
+			'offset' => $offset,
 			's' => $search,
 			'ignore_sticky_posts' => true,
 		);
@@ -41,6 +44,8 @@ final class Library_Block {
 		}
 
 		$query = new WP_Query($args);
+		// Prime attachment posts and meta for all cards at once instead of per card.
+		update_post_thumbnail_cache($query);
 		$wrapper = get_block_wrapper_attributes(array('class' => 'jot-library'));
 		$action_url = get_permalink();
 		if (! is_string($action_url) || '' === $action_url) {
@@ -52,6 +57,7 @@ final class Library_Block {
 		if (is_wp_error($topics)) {
 			$topics = array();
 		}
+		/* translators: %s: number of published library entries. */
 		$count = esc_html(sprintf(_n('%s entry', '%s entries', $query->found_posts, 'jot-library'), number_format_i18n($query->found_posts)));
 		$context = array('action_url' => $action_url, 'search' => $search, 'topic' => $topic);
 		ob_start();
@@ -79,7 +85,8 @@ final class Library_Block {
 								<?php endforeach; ?>
 								<?php $extra = max(0, count($topics) - self::VISIBLE_TOPICS - ('' !== $topic && self::topic_index($topics, $topic) >= self::VISIBLE_TOPICS ? 1 : 0)); ?>
 								<?php if ($extra > 0) : ?>
-									<li class="jot-library__topic-toggle" hidden><button type="button" aria-expanded="false" aria-controls="<?php echo esc_attr($topics_id); ?>" data-jot-topics-toggle data-jot-more="<?php echo esc_attr(sprintf(__('+%s more', 'jot-library'), number_format_i18n($extra))); ?>" data-jot-less="<?php esc_attr_e('Fewer', 'jot-library'); ?>"><?php echo esc_html(sprintf(__('+%s more', 'jot-library'), number_format_i18n($extra))); ?></button></li>
+									<?php /* translators: %s: number of hidden topics. */ $more_label = sprintf(__('+%s more', 'jot-library'), number_format_i18n($extra)); ?>
+									<li class="jot-library__topic-toggle" hidden><button type="button" aria-expanded="false" aria-controls="<?php echo esc_attr($topics_id); ?>" data-jot-topics-toggle data-jot-more="<?php echo esc_attr($more_label); ?>" data-jot-less="<?php esc_attr_e('Fewer', 'jot-library'); ?>"><?php echo esc_html($more_label); ?></button></li>
 								<?php endif; ?>
 							</ul>
 						</nav>
@@ -91,13 +98,13 @@ final class Library_Block {
 
 			<?php if ($query->have_posts()) : ?>
 				<ol class="jot-library__entries">
-					<?php $position = 0; ?>
+					<?php $position = $offset; ?>
 					<?php while ($query->have_posts()) : $query->the_post(); ?>
 						<?php echo self::entry(get_the_ID(), $context, ++$position); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Method escapes dynamic values. ?>
 					<?php endwhile; ?>
 				</ol>
 				<p class="screen-reader-text" role="status" aria-live="polite" data-jot-announce></p>
-				<?php echo self::load_more($query, $context, $page, $page_size); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Method escapes dynamic values. ?>
+				<?php echo self::load_more($query, $context, $page, $page_size, $offset); // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Method escapes dynamic values. ?>
 			<?php elseif ('' !== $search || '' !== $topic) : ?>
 				<div class="jot-library__empty"><h3><?php esc_html_e('No matching entries', 'jot-library'); ?></h3><p><?php esc_html_e('Try another search or clear the filters.', 'jot-library'); ?></p><a href="<?php echo esc_url($action_url); ?>"><?php esc_html_e('Clear filters', 'jot-library'); ?></a></div>
 			<?php else : ?>
@@ -143,6 +150,7 @@ final class Library_Block {
 		}
 
 		$meta = '<time class="jot-library__saved" datetime="' . esc_attr((string) get_the_date('c', $post_id)) . '">'
+			/* translators: %s: date the entry was saved. */
 			. esc_html(sprintf(__('Saved %s', 'jot-library'), (string) get_the_date('j M Y', $post_id))) . '</time>';
 		// Reading status is the curator's own bookkeeping, so only editors see it.
 		if (current_user_can('edit_post', $post_id) && 'read' !== get_post_meta($post_id, Entry_Service::META_READING_STATUS, true)) {
@@ -207,7 +215,8 @@ final class Library_Block {
 			$print = '<span class="jot-library__print jot-library__print--card" aria-hidden="true">' . Glyph::svg($code) . '</span>';
 		}
 
-		$status_id = wp_unique_id('jot-library-copy-status-');
+		// Stable per entry, so batches appended by lazy loading never reuse an ID already on the page.
+		$status_id = 'jot-library-copy-status-' . strtolower($code);
 		$stamp = '<span class="jot-library__copy">'
 			. '<button class="jot-library__stamp" type="button" aria-describedby="' . esc_attr($status_id) . '" data-jot-copy-url="' . esc_url(home_url('/j/' . rawurlencode($code))) . '" data-jot-copy-success="' . esc_attr__('Short link copied', 'jot-library') . '" data-jot-copy-error="' . esc_attr__('Copy failed', 'jot-library') . '">'
 			. '<span class="screen-reader-text">' . esc_html__('Copy short link', 'jot-library') . ' </span>'
@@ -237,6 +246,7 @@ final class Library_Block {
 		$identity = '<aside class="jot-library-entry" aria-label="' . esc_attr__('Jot reference', 'jot-library') . '">'
 			. '<div class="jot-library-entry__identity">' . Glyph::svg($code) . '<div><p class="jot-library-entry__code">' . esc_html($code) . '</p>'
 			. '<a class="jot-library-entry__short" href="' . esc_url($short) . '">' . esc_html($short) . '</a></div></div>'
+			/* translators: %s: source domain of the saved link. */
 			. '<p class="jot-library-entry__source">' . esc_html(sprintf(__('Source: %s', 'jot-library'), $source)) . '</p>'
 			. '<p><a class="jot-library-entry__original" href="' . esc_url($url) . '" rel="noopener noreferrer">' . esc_html__('Visit original resource', 'jot-library') . '</a></p>'
 			. '</aside>';
@@ -246,9 +256,10 @@ final class Library_Block {
 
 
 	/** @param array{action_url:string,search:string,topic:string} $context */
-	private static function load_more(WP_Query $query, array $context, int $page, int $page_size): string {
-		$shown = count($query->posts);
+	private static function load_more(WP_Query $query, array $context, int $page, int $page_size, int $offset): string {
+		$shown = $offset + count($query->posts);
 		$total = (int) $query->found_posts;
+		/* translators: 1: number of entries shown, 2: total number of entries. */
 		$progress = '<p class="jot-library__progress">' . esc_html(sprintf(__('Showing %1$s of %2$s', 'jot-library'), number_format_i18n($shown), number_format_i18n($total))) . '</p>';
 		if ($shown >= $total || $page + 1 > max(1, intdiv(self::MAX_LOADED, $page_size))) {
 			return $total > $page_size ? '<div class="jot-library__more">' . $progress . '</div>' : '';
@@ -256,6 +267,11 @@ final class Library_Block {
 
 		$url = add_query_arg('jot_page', $page + 1, self::filter_url($context, $context['topic'])) . '#jot-library-item-' . ($shown + 1);
 		return '<div class="jot-library__more">' . $progress
-			. '<a class="jot-library__more-link" href="' . esc_url($url) . '" data-jot-load-more data-jot-loading="' . esc_attr__('Loading…', 'jot-library') . '" data-jot-loaded="' . esc_attr__('%s more entries loaded', 'jot-library') . '">' . esc_html__('Load more', 'jot-library') . '</a></div>';
+			. '<a class="jot-library__more-link" href="' . esc_url($url) . '" data-jot-load-more data-jot-loading="' . esc_attr__('Loading…', 'jot-library') . '" data-jot-loaded="' . esc_attr(self::loaded_label()) . '">' . esc_html__('Load more', 'jot-library') . '</a></div>';
+	}
+
+	private static function loaded_label(): string {
+		/* translators: %s: number of entries that were just appended to the library. */
+		return __('%s more entries loaded', 'jot-library');
 	}
 }
