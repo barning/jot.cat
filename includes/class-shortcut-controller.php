@@ -70,12 +70,6 @@ final class Shortcut_Controller extends WP_REST_Controller {
 								'maxLength' => 200,
 							),
 						),
-						'reading_status' => array(
-							'description' => __('Whether the saved resource has been read.', 'jot-library'),
-							'type' => 'string',
-							'enum' => array('unread', 'read'),
-							'default' => 'unread',
-						),
 						'fetch_metadata' => array(
 							'description' => __('Whether to queue missing metadata and topic suggestions.', 'jot-library'),
 							'type' => 'boolean',
@@ -126,7 +120,6 @@ final class Shortcut_Controller extends WP_REST_Controller {
 				'description' => sanitize_textarea_field((string) $request->get_param('description')),
 				'notes' => wp_kses_post((string) $request->get_param('notes')),
 				'tags' => $topics,
-				'reading_status' => 'read' === $request->get_param('reading_status') ? 'read' : 'unread',
 				'status' => 'draft',
 			)
 		);

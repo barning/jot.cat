@@ -182,8 +182,10 @@ final class Admin {
 		$notes = isset($_POST['jot_notes']) ? wp_kses_post(wp_unslash((string) $_POST['jot_notes'])) : '';
 		$tags = isset($_POST['jot_tags']) ? array_values(array_filter(array_map('trim', explode(',', sanitize_text_field(wp_unslash((string) $_POST['jot_tags'])))))) : array();
 		$suggested = 0;
-		if (! empty($_POST['jot_fetch_metadata']) && ('' === $title || '' === $description || array() === $tags)) {
+		$image = '';
+		if (! empty($_POST['jot_fetch_metadata'])) {
 			$metadata = (new Metadata_Fetcher())->fetch($url);
+			$image = $metadata['image'];
 			$title = '' !== $title ? $title : $metadata['title'];
 			$description = '' !== $description ? $description : $metadata['description'];
 			if (array() === $tags) {
@@ -227,6 +229,10 @@ final class Admin {
 			);
 			wp_safe_redirect(add_query_arg(array('jot_error' => $key), $target));
 			exit;
+		}
+
+		if ($result['created'] && '' !== $image) {
+			Preview_Image::attach((int) $result['id'], $image);
 		}
 
 		wp_safe_redirect(add_query_arg(array('saved' => $result['id'], 'created' => $result['created'] ? '1' : '0', 'suggested' => $result['created'] ? $suggested : 0), $target));
@@ -300,14 +306,11 @@ final class Admin {
 		wp_nonce_field('jot_library_entry_meta', 'jot_library_entry_nonce');
 		$url = (string) get_post_meta($post->ID, Entry_Service::META_URL, true);
 		$code = (string) get_post_meta($post->ID, Entry_Service::META_CODE, true);
-		$status = (string) get_post_meta($post->ID, Entry_Service::META_READING_STATUS, true);
 		echo '<div class="jot-library-admin__identity">' . Glyph::svg($code) . '<div><p class="jot-library-admin__code">' . esc_html($code) . '</p>';
 		echo '<p><a href="' . esc_url(home_url('/j/' . rawurlencode($code))) . '">' . esc_html(home_url('/j/' . $code)) . '</a></p></div></div>';
 		echo '<p><strong>' . esc_html__('Original URL', 'jot-library') . '</strong><br><a href="' . esc_url($url) . '" rel="noopener noreferrer">' . esc_html($url) . '</a></p>';
 		echo '<p><label for="jot_description"><strong>' . esc_html__('Description', 'jot-library') . '</strong></label><br>';
 		echo '<textarea class="large-text" rows="3" id="jot_description" name="jot_description" maxlength="500">' . esc_textarea($post->post_excerpt) . '</textarea></p>';
-		echo '<p><label for="jot_reading_status"><strong>' . esc_html__('Reading status', 'jot-library') . '</strong></label><br>';
-		echo '<select id="jot_reading_status" name="jot_reading_status"><option value="unread" ' . selected($status, 'unread', false) . '>' . esc_html__('Unread', 'jot-library') . '</option><option value="read" ' . selected($status, 'read', false) . '>' . esc_html__('Read', 'jot-library') . '</option></select></p>';
 		echo '<p class="description">' . esc_html__('The code and original URL stay fixed so written references remain stable.', 'jot-library') . '</p>';
 	}
 
@@ -319,8 +322,6 @@ final class Admin {
 			return;
 		}
 
-		$reading = isset($_POST['jot_reading_status']) && 'read' === $_POST['jot_reading_status'] ? 'read' : 'unread';
-		update_post_meta($post_id, Entry_Service::META_READING_STATUS, $reading);
 		$excerpt = isset($_POST['jot_description']) ? sanitize_textarea_field(wp_unslash((string) $_POST['jot_description'])) : '';
 		self::$saving_meta = true;
 		wp_update_post(array('ID' => $post_id, 'post_excerpt' => $excerpt));

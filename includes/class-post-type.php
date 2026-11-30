@@ -29,7 +29,7 @@ final class Post_Type {
 				'has_archive' => false,
 				'rewrite' => array('slug' => 'library-entry', 'with_front' => false),
 				'menu_icon' => 'dashicons-book-alt',
-				'supports' => array('title', 'editor', 'excerpt', 'author'),
+				'supports' => array('title', 'editor', 'excerpt', 'author', 'thumbnail'),
 				'taxonomies' => array(self::TAXONOMY),
 				'capability_type' => array('jot_entry', 'jot_entries'),
 				'map_meta_cap' => true,
@@ -81,7 +81,6 @@ final class Post_Type {
 			Entry_Service::META_CODE => 'string',
 			Entry_Service::META_SOURCE => 'string',
 			Entry_Service::META_SAVED_AT => 'string',
-			Entry_Service::META_READING_STATUS => 'string',
 		) as $key => $type) {
 			register_post_meta(
 				self::TYPE,

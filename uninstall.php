@@ -26,6 +26,22 @@ foreach ($posts as $post_id) {
 	wp_delete_post((int) $post_id, true);
 }
 
+// Preview images the plugin downloaded; media chosen by editors carries no marker and is kept.
+$preview_images = get_posts(
+	array(
+		'post_type' => 'attachment',
+		'post_status' => 'inherit',
+		'posts_per_page' => -1,
+		'fields' => 'ids',
+		'no_found_rows' => true,
+		'meta_key' => '_jot_preview_image',
+		'meta_value' => '1',
+	)
+);
+foreach ($preview_images as $attachment_id) {
+	wp_delete_attachment((int) $attachment_id, true);
+}
+
 if (! taxonomy_exists('jot_topic')) {
 	register_taxonomy('jot_topic', 'jot_entry');
 }

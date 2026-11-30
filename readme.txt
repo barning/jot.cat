@@ -3,7 +3,7 @@ Contributors: barning
 Tags: bookmarks, library, links, block
 Requires at least: 7.0
 Requires PHP: 8.0
-Stable tag: 0.5.1
+Stable tag: 0.6.1
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -37,6 +37,20 @@ No. Deactivation preserves all data. Uninstall also preserves data unless an adm
 Yes. Send an authenticated JSON POST to `/wp-json/jot-library/v1/entries` using a dedicated WordPress Application Password. The endpoint requires permission to create Jot entries, always saves drafts, and queues missing metadata and topic suggestions by default. See README.md for REST API details.
 
 == Changelog ==
+
+= 0.6.1 =
+
+* Remove the unread reading-status feature: the Unread marker, the editor dropdown, the Shortcut reading_status parameter, and the CSV reading_status column.
+* Pinboard hover effects apply only on devices with real hover, so a tap on a phone no longer leaves a print lifted.
+
+= 0.6.0 =
+
+* Redesign the library block as a pinboard of tilted preview prints with theme-derived colours, a code stamp that copies the short link, curator notes, saved dates and linked topic chips.
+* Download a page's Open Graph image once into the Media Library and use it as the entry's featured image. Themes that show featured images on single posts now show it on entry pages too.
+* Replace numbered pagination with lazy loading and a Load more fallback that works without JavaScript.
+* Fold less-used topics behind a "+N more" chip.
+* The library block now defaults to wide alignment.
+* Uninstall cleanup also removes preview images the plugin downloaded.
 
 = 0.5.1 =
 

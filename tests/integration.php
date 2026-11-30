@@ -143,7 +143,6 @@ $tests['Shortcut API authenticates, creates drafts, queues enrichment, and reuse
 	$request->set_param('url', 'https://93.184.216.60/shortcut-entry');
 	$request->set_param('notes', '<p>Saved from the Share Sheet.</p><script>ignored()</script>');
 	$request->set_param('topics', array('Independent web', 'iOS'));
-	$request->set_param('reading_status', 'read');
 	$response = rest_do_request($request);
 	jot_same(201, $response->get_status(), 'authenticated Shortcut request creates an entry');
 	$data = (array) $response->get_data();
@@ -159,7 +158,6 @@ $tests['Shortcut API authenticates, creates drafts, queues enrichment, and reuse
 	jot_check($post instanceof WP_Post, 'Shortcut entry stored');
 	jot_same('draft', $post->post_status, 'stored Shortcut entry remains nonpublic');
 	jot_same('<p>Saved from the Share Sheet.</p>ignored()', $post->post_content, 'Shortcut notes are sanitized');
-	jot_same('read', get_post_meta($post->ID, Entry_Service::META_READING_STATUS, true), 'Shortcut reading status stored');
 	$topics = wp_get_object_terms($post->ID, Post_Type::TAXONOMY, array('fields' => 'names'));
 	sort($topics);
 	jot_same(array('Independent web', 'iOS'), $topics, 'Shortcut topics stored');
@@ -355,9 +353,9 @@ $tests['CSV transfer checks, imports, repeats safely, and exports complete rows'
 	jot_check(is_string($path) && '' !== $path, 'temporary CSV path created');
 	$stream = fopen($path, 'wb');
 	jot_check(false !== $stream, 'temporary CSV opened');
-	fputcsv($stream, array('code', 'url', 'title', 'description', 'notes', 'topics', 'status', 'reading_status', 'saved_at'));
-	fputcsv($stream, array('CSV01', 'https://93.184.216.40/csv-entry', '=2+2', 'Imported description', 'Imported notes', 'Research|CSV', 'publish', 'read', '2025-01-02 03:04:05'));
-	fputcsv($stream, array('', 'https://93.184.216.41/generated-code', 'Generated code entry', '', '', 'Import', 'draft', 'unread', ''));
+	fputcsv($stream, array('code', 'url', 'title', 'description', 'notes', 'topics', 'status', 'saved_at'));
+	fputcsv($stream, array('CSV01', 'https://93.184.216.40/csv-entry', '=2+2', 'Imported description', 'Imported notes', 'Research|CSV', 'publish', '2025-01-02 03:04:05'));
+	fputcsv($stream, array('', 'https://93.184.216.41/generated-code', 'Generated code entry', '', '', 'Import', 'draft', ''));
 	fclose($stream);
 
 	$transfer = new Csv_Transfer();
@@ -371,7 +369,6 @@ $tests['CSV transfer checks, imports, repeats safely, and exports complete rows'
 	jot_same('draft', $posts[0]->post_status, 'selected import visibility overrides CSV publication');
 	jot_same('=2+2', $posts[0]->post_title, 'CSV title preserved during import');
 	jot_same('Imported notes', $posts[0]->post_content, 'CSV notes preserved');
-	jot_same('read', get_post_meta($posts[0]->ID, Entry_Service::META_READING_STATUS, true), 'CSV reading status preserved');
 	$topics = wp_get_object_terms($posts[0]->ID, Post_Type::TAXONOMY, array('fields' => 'names'));
 	sort($topics);
 	jot_same(array('CSV', 'Research'), $topics, 'CSV topics preserved');
@@ -389,7 +386,7 @@ $tests['CSV transfer checks, imports, repeats safely, and exports complete rows'
 	fclose($export);
 	unlink($path);
 	jot_check($count >= 1, 'CSV export includes entries');
-	jot_check(str_contains((string) $csv, 'code,url,title,description,notes,topics,status,reading_status,saved_at'), 'CSV export includes the documented header');
+	jot_check(str_contains((string) $csv, 'code,url,title,description,notes,topics,status,saved_at'), 'CSV export includes the documented header');
 	jot_check(str_contains((string) $csv, 'https://93.184.216.40/csv-entry'), 'CSV export includes the imported URL');
 	jot_check(str_contains((string) $csv, "'=2+2"), 'CSV export neutralizes spreadsheet formulas');
 };

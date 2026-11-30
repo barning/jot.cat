@@ -15,6 +15,8 @@ final class Plugin {
 		add_filter('query_vars', array(Redirects::class, 'query_vars'));
 		add_action('template_redirect', array(Redirects::class, 'maybe_redirect'));
 		add_filter('the_content', array(Library_Block::class, 'append_entry_details'));
+		add_action('after_setup_theme', array(Preview_Image::class, 'ensure_theme_support'), 100);
+		add_action('before_delete_post', array(Preview_Image::class, 'delete_for_entry'));
 		add_action('wp_enqueue_scripts', array(self::class, 'enqueue_entry_style'));
 
 		if (is_admin()) {
