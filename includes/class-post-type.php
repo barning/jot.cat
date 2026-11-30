@@ -81,7 +81,6 @@ final class Post_Type {
 			Entry_Service::META_CODE => 'string',
 			Entry_Service::META_SOURCE => 'string',
 			Entry_Service::META_SAVED_AT => 'string',
-			Entry_Service::META_READING_STATUS => 'string',
 		) as $key => $type) {
 			register_post_meta(
 				self::TYPE,

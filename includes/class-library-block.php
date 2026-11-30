@@ -152,10 +152,6 @@ final class Library_Block {
 		$meta = '<time class="jot-library__saved" datetime="' . esc_attr((string) get_the_date('c', $post_id)) . '">'
 			/* translators: %s: date the entry was saved. */
 			. esc_html(sprintf(__('Saved %s', 'jot-library'), (string) get_the_date('j M Y', $post_id))) . '</time>';
-		// Reading status is the curator's own bookkeeping, so only editors see it.
-		if (current_user_can('edit_post', $post_id) && 'read' !== get_post_meta($post_id, Entry_Service::META_READING_STATUS, true)) {
-			$meta .= '<span class="jot-library__unread">' . esc_html__('Unread', 'jot-library') . '</span>';
-		}
 		$terms = get_the_terms($post_id, Post_Type::TAXONOMY);
 		if (is_array($terms)) {
 			$meta .= '<ul class="jot-library__topics" aria-label="' . esc_attr__('Topics', 'jot-library') . '">';
@@ -221,7 +217,7 @@ final class Library_Block {
 			. '<button class="jot-library__stamp" type="button" aria-describedby="' . esc_attr($status_id) . '" data-jot-copy-url="' . esc_url(home_url('/j/' . rawurlencode($code))) . '" data-jot-copy-success="' . esc_attr__('Short link copied', 'jot-library') . '" data-jot-copy-error="' . esc_attr__('Copy failed', 'jot-library') . '">'
 			. '<span class="screen-reader-text">' . esc_html__('Copy short link', 'jot-library') . ' </span>'
 			. '<span class="jot-library__code-value">' . esc_html($code) . '</span>'
-			. '<svg class="jot-library__copy-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>'
+			. '<svg class="jot-library__copy-icon" viewBox="0 0 16 16" aria-hidden="true" focusable="false"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M10.5 3.5v-.5a1.5 1.5 0 0 0-1.5-1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" fill="none" stroke="currentColor" stroke-width="2"/></svg>'
 			. '</button><span class="jot-library__copy-status" id="' . esc_attr($status_id) . '" role="status" aria-live="polite" aria-atomic="true"></span></span>';
 
 		return '<div class="jot-library__media" style="--jot-tilt:' . esc_attr(self::tilt($code)) . '">' . $print . $stamp . '</div>';

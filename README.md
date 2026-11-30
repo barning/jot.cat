@@ -25,7 +25,7 @@ Activation grants the custom entry capabilities to the Administrator and Editor 
 
 The block is dynamic: WordPress queries only published `jot_entry` posts. Search, topics, and Load more use ordinary GET parameters and work without JavaScript. Its stylesheet loads with the block instead of on unrelated pages. Individual entries use the active theme and receive a compact reference panel before their notes.
 
-The library is a pinboard. Each entry is a slightly tilted print of its preview image, with the title, source, curator note (or the publisher's description when there is no note) and a meta row below. The meta row holds the saved date and topic links. The entry's code is stamped on the print's corner, and pressing the stamp copies the complete short URL. Hovering or focusing an entry straightens the print and restores full colour. Entries without a preview image show their code glyph on an index card. Logged-in editors also see an "Unread" marker. The block defaults to wide alignment. Narrow containers switch to a single column with a smaller print beside the title.
+The library is a pinboard. Each entry is a slightly tilted print of its preview image, with the title, source, curator note (or the publisher's description when there is no note) and a meta row below. The meta row holds the saved date and topic links. The entry's code is stamped on the print's corner, and pressing the stamp copies the complete short URL. Hovering or focusing an entry straightens the print and restores full colour. Entries without a preview image show their code glyph on an index card. The block defaults to wide alignment. Narrow containers switch to a single column with a smaller print beside the title.
 
 Search is a single field, and topics appear as linked chips, most-used first. The six most-used topics show by default, and the rest fold behind a "+N more" chip; the active topic always stays visible. Without JavaScript every chip is shown. The pinboard lazy-loads the next batch as the reader nears its end, without moving keyboard focus, and announces the new entries to screen readers. These requests render only the new batch. After three automatic batches it waits for a click, so the page footer stays reachable. A **Load more** link stays below the pinboard as a fallback and shows progress while loading. Without JavaScript it opens a page showing every entry up to that batch, so the URL can be reloaded or shared. The block setting "Entries per load" controls the batch size, and at most 240 entries are rendered in one request. Colours and typography come from the active theme: the frame, stamp and active chip use its base and contrast colours, and the tape and note rule use its first accent colour.
 
@@ -37,7 +37,7 @@ The date range remains stored as block attributes while the results are queried 
 
 ## Add and curate entries
 
-Use **Jot Library → Save URL**. The form accepts a public HTTP or HTTPS URL, title, short description, topics, personal notes, reading status, and WordPress visibility. Saving is an authenticated, nonce-protected POST. The bookmarklet only prefills this form; the authenticated Shortcut API below can save a shared URL directly.
+Use **Jot Library → Save URL**. The form accepts a public HTTP or HTTPS URL, title, short description, topics, personal notes, and WordPress visibility. Saving is an authenticated, nonce-protected POST. The bookmarklet only prefills this form; the authenticated Shortcut API below can save a shared URL directly.
 
 Metadata fetching is optional. When it finds an `og:image` (or `twitter:image`), the image is downloaded once on the server, added to the Media Library, and set as the entry's featured image. The public library therefore never hotlinks the source site. Images are limited to 2 MiB in JPEG, PNG, GIF, WebP, or AVIF format. An existing featured image is never replaced, and editors can change or remove it from the entry's edit screen. When selected, it uses `wp_safe_remote_get()` with a five-second timeout, three redirects, a 2 MiB response cap, and HTML-only parsing. A fetch failure never prevents saving: the source domain becomes the fallback title and the curator can edit it later. Scripts, embeds, and remote HTML are never rendered.
 
@@ -47,14 +47,13 @@ When Topics is empty, the same opt-in can suggest up to five topics. Suggestions
 
 The plugin registers `POST /wp-json/jot-library/v1/entries` for iOS Shortcuts and other trusted personal clients. Authenticate over HTTPS with a revocable WordPress Application Password. The authenticated user must have the `create_jot_entries` capability; anonymous requests receive `401` and authenticated users without that capability receive `403`.
 
-The JSON request requires `url` and may include `title`, `description`, `notes`, `topics`, `reading_status`, and `fetch_metadata`. Entries created through this endpoint are always drafts. `fetch_metadata` defaults to `true`, which adds the entry to the existing background queue for missing titles, descriptions, and topic suggestions.
+The JSON request requires `url` and may include `title`, `description`, `notes`, `topics`, and `fetch_metadata`. Entries created through this endpoint are always drafts. `fetch_metadata` defaults to `true`, which adds the entry to the existing background queue for missing titles, descriptions, and topic suggestions.
 
 ```json
 {
   "url": "https://example.com/article",
   "notes": "Saved from the Share Sheet.",
-  "topics": ["Independent web"],
-  "reading_status": "unread"
+  "topics": ["Independent web"]
 }
 ```
 
@@ -80,7 +79,7 @@ Publishing a URL makes the title, description, notes, source domain, topics, cod
 
 ## CSV import and export
 
-Administrators can use **Jot Library → Import / Export** to download or restore a library. Exports contain `code`, `url`, `title`, `description`, `notes`, `topics`, `status`, `reading_status`, and `saved_at`. Topic names use `|` inside the CSV field so commas remain valid topic characters.
+Administrators can use **Jot Library → Import / Export** to download or restore a library. Exports contain `code`, `url`, `title`, `description`, `notes`, `topics`, `status`, and `saved_at`. Topic names use `|` inside the CSV field so commas remain valid topic characters.
 
 Imports require only a `url` column. Leave `code` empty to generate a new reference; include it to preserve a Jot code. When supplied, `saved_at` uses UTC `YYYY-MM-DD HH:MM:SS`. **Check CSV** performs a dry run. **Import CSV** creates only rows that pass validation; it never overwrites an existing code or URL. Draft is the safe default, with private and preserve-status options available to administrators; pending and scheduled rows become drafts. Uploads are limited to `.csv`, 5 MiB, and 5,000 entries per operation.
 

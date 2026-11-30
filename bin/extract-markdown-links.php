@@ -105,11 +105,11 @@ if (false === $stream) {
 	fwrite(STDERR, "Could not open output file: {$output}\n");
 	exit(1);
 }
-fputcsv($stream, array('code', 'url', 'title', 'description', 'notes', 'topics', 'status', 'reading_status', 'saved_at'), ',', '"', '\\');
+fputcsv($stream, array('code', 'url', 'title', 'description', 'notes', 'topics', 'status', 'saved_at'), ',', '"', '\\');
 foreach ($rows as $row) {
 	fputcsv(
 		$stream,
-		array('', $row['url'], safe_cell($row['title']), '', '', '', 'draft', 'unread', $row['saved_at']),
+		array('', $row['url'], safe_cell($row['title']), '', '', '', 'draft', $row['saved_at']),
 		',',
 		'"',
 		'\\'

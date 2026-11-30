@@ -230,23 +230,6 @@
 	line-height: 1.4;
 }
 
-.jot-library__unread {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.35rem;
-	color: currentColor;
-	font-weight: 600;
-}
-
-.jot-library__unread::before {
-	content: "";
-	width: 0.5rem;
-	height: 0.5rem;
-	border-radius: 50%;
-	background: var(--jot-accent);
-	box-shadow: 0 0 0 1px color-mix(in srgb, currentColor 30%, transparent);
-}
-
 .jot-library__topics {
 	display: flex;
 	flex-wrap: wrap;
@@ -409,17 +392,32 @@
 	pointer-events: none;
 }
 
-/* Hover or focus anywhere in the entry straightens the print and restores colour. */
-.jot-library__entry:is(:hover, :focus-within) .jot-library__media {
+/* Keyboard focus anywhere in the entry straightens the print and restores colour. */
+.jot-library__entry:focus-within .jot-library__media {
 	transform: rotate(0deg) translateY(-0.2rem) scale(1.02);
 }
 
-.jot-library__entry:is(:hover, :focus-within) .jot-library__image {
+.jot-library__entry:focus-within .jot-library__image {
 	filter: none;
 }
 
-.jot-library__entry:is(:hover, :focus-within) .jot-library__print::after {
+.jot-library__entry:focus-within .jot-library__print::after {
 	opacity: 0;
+}
+
+/* Pointer hover does the same, but only where hover is real, so a tap on touch screens doesn't leave the print lifted. */
+@media (hover: hover) {
+	.jot-library__entry:hover .jot-library__media {
+		transform: rotate(0deg) translateY(-0.2rem) scale(1.02);
+	}
+
+	.jot-library__entry:hover .jot-library__image {
+		filter: none;
+	}
+
+	.jot-library__entry:hover .jot-library__print::after {
+		opacity: 0;
+	}
 }
 
 @container (width < 34rem) {

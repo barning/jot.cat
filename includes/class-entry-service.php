@@ -14,7 +14,6 @@ final class Entry_Service {
 	public const META_CODE = '_jot_code';
 	public const META_SOURCE = '_jot_source';
 	public const META_SAVED_AT = '_jot_saved_at';
-	public const META_READING_STATUS = '_jot_reading_status';
 	private const LOCK_OPTION = 'jot_library_entry_creation_lock';
 	private const LOCK_TTL = 30;
 	/** @var null|callable(): string */
@@ -26,7 +25,7 @@ final class Entry_Service {
 	}
 
 	/**
-	 * @param array{url:string,title?:string,description?:string,notes?:string,status?:string,tags?:list<string>,reading_status?:string,saved_at?:string} $input
+	 * @param array{url:string,title?:string,description?:string,notes?:string,status?:string,tags?:list<string>,saved_at?:string} $input
 	 * @return array{id:int,code:string,created:bool}|WP_Error
 	 */
 	public function create_or_find(array $input): array|WP_Error {
@@ -197,8 +196,6 @@ final class Entry_Service {
 		update_post_meta($post_id, self::META_CODE, $code);
 		update_post_meta($post_id, self::META_SOURCE, URL::source($url));
 		update_post_meta($post_id, self::META_SAVED_AT, $saved_at ?? gmdate('Y-m-d H:i:s'));
-		$reading_status = 'read' === ($input['reading_status'] ?? '') ? 'read' : 'unread';
-		update_post_meta($post_id, self::META_READING_STATUS, $reading_status);
 
 		$tags = array_values(array_filter(array_map('sanitize_text_field', (array) ($input['tags'] ?? array()))));
 		if (array() !== $tags) {

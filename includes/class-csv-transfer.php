@@ -9,7 +9,7 @@ use DateTimeZone;
 use RuntimeException;
 
 final class Csv_Transfer {
-	private const HEADERS = array('code', 'url', 'title', 'description', 'notes', 'topics', 'status', 'reading_status', 'saved_at');
+	private const HEADERS = array('code', 'url', 'title', 'description', 'notes', 'topics', 'status', 'saved_at');
 	private const MAX_ROWS = 5000;
 
 	/** @param resource $stream */
@@ -38,7 +38,6 @@ final class Csv_Transfer {
 					$this->safe_export_cell($post->post_content),
 					$this->safe_export_cell($topics),
 					$post->post_status,
-					(string) get_post_meta($post->ID, Entry_Service::META_READING_STATUS, true),
 					(string) get_post_meta($post->ID, Entry_Service::META_SAVED_AT, true),
 				),
 				',',
@@ -130,7 +129,6 @@ final class Csv_Transfer {
 							'description' => $this->restore_export_cell((string) ($row['description'] ?? '')),
 							'notes' => $this->restore_export_cell((string) ($row['notes'] ?? '')),
 							'tags' => array_values(array_filter(array_map('trim', explode('|', $this->restore_export_cell((string) ($row['topics'] ?? '')))))),
-							'reading_status' => (string) ($row['reading_status'] ?? 'unread'),
 							'status' => $status,
 						);
 					if ('' !== $saved_at) {
